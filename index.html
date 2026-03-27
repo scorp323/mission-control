@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Morpheus Mission Control</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --bg-panel: rgba(15, 15, 25, 0.7);
+  --border: rgba(0, 212, 255, 0.15);
+  --blue: #00d4ff;
+  --purple: #7b2ff7;
+  --pink: #ff6b9d;
+  --green: #00ff88;
+  --orange: #ff8c42;
+  --yellow: #ffd700;
+  --red: #ff4757;
+  --gray: #555;
+  --text: #e0e0e0;
+  --text-dim: #888;
+  --glow-blue: 0 0 20px rgba(0, 212, 255, 0.3);
+  --glow-purple: 0 0 20px rgba(123, 47, 247, 0.3);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Background grid effect */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Header */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 32px;
+  background: linear-gradient(180deg, rgba(10,10,20,0.95), rgba(10,10,15,0.8));
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.header-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  background: linear-gradient(135deg, var(--blue), var(--purple));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.header-status {
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 3px;
+  color: var(--green);
+  animation: statusPulse 2s ease-in-out infinite;
+}
+
+@keyframes statusPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.header-clock {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.header-clock .time {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--blue);
+}
+
+.header-clock .date {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+/* Main Grid */
+.dashboard {
+  display: grid;
+  gap: 20px;
+  padding: 20px 32px 32px;
+  position: relative;
+  z-index: 1;
+}
+
+.row1 { display: grid; grid-template-columns: 1.2fr 0.8fr 0.8fr; gap: 20px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+/* Panel base */
+.panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  backdrop-filter: blur(12px);
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.3s;
+}
+
+.panel:hover {
+  border-color: rgba(0, 212, 255, 0.3);
+}
+
+.panel::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--blue), var(--purple), transparent);
+  opacity: 0.5;
+}
+
+.panel-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--blue);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-title .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--blue);
+  animation: dotPulse 2s infinite;
+}
+
+@keyframes dotPulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 6px var(--blue); }
+  50% { opacity: 0.4; box-shadow: none; }
+}
+
+/* Agent Fleet */
+.agent-fleet {
+  position: relative;
+  min-height: 320px;
+}
+
+.agent-network {
+  position: relative;
+  width: 100%;
+  height: 300px;
+}
+
+.agent-network svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.agent-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.agent-avatar {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  position: relative;
+  background: rgba(20, 20, 35, 0.9);
+  border: 2px solid var(--gray);
+}
+
+.agent-avatar .pulse-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  animation: none;
+}
+
+.agent-node[data-status="active"] .pulse-ring {
+  animation: pulseRing 2s ease-out infinite;
+}
+
+.agent-node[data-status="working"] .pulse-ring {
+  animation: pulseRing 0.8s ease-out infinite;
+}
+
+@keyframes pulseRing {
+  0% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+.agent-node[data-status="active"] .agent-avatar { border-color: var(--blue); }
+.agent-node[data-status="active"] .pulse-ring { border-color: var(--blue); }
+.agent-node[data-status="active"][data-color="pink"] .agent-avatar { border-color: var(--pink); }
+.agent-node[data-status="active"][data-color="pink"] .pulse-ring { border-color: var(--pink); }
+.agent-node[data-status="working"] .agent-avatar { border-color: var(--green); }
+.agent-node[data-status="working"] .pulse-ring { border-color: var(--green); }
+.agent-node[data-status="idle"] .agent-avatar { border-color: var(--purple); opacity: 0.6; }
+.agent-node[data-status="idle"][data-color="orange"] .agent-avatar { border-color: var(--orange); }
+.agent-node[data-status="idle"][data-color="yellow"] .agent-avatar { border-color: var(--yellow); }
+.agent-node[data-status="offline"] .agent-avatar { border-color: var(--gray); opacity: 0.4; }
+.agent-node[data-status="offline"][data-color="red"] .agent-avatar { border-color: var(--red); opacity: 0.5; }
+
+.agent-name {
+  font-size: 0.65rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.agent-status-badge {
+  font-size: 0.55rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0,0,0,0.4);
+}
+
+.agent-node[data-status="active"] .agent-status-badge { color: var(--blue); }
+.agent-node[data-status="working"] .agent-status-badge { color: var(--green); }
+.agent-node[data-status="idle"] .agent-status-badge { color: var(--purple); }
+.agent-node[data-status="offline"] .agent-status-badge { color: var(--gray); }
+
+.agent-tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10, 10, 20, 0.95);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.7rem;
+  white-space: nowrap;
+  color: var(--text-dim);
+  backdrop-filter: blur(10px);
+  z-index: 10;
+}
+
+.agent-node:hover .agent-tooltip { display: block; }
+
+/* SVG lines */
+.connection-line {
+  stroke-width: 1.5;
+  fill: none;
+  opacity: 0.3;
+}
+
+.connection-line.active {
+  stroke: var(--blue);
+  opacity: 0.6;
+  filter: drop-shadow(0 0 4px rgba(0,212,255,0.4));
+  animation: lineGlow 3s ease-in-out infinite alternate;
+}
+
+.connection-line.inactive {
+  stroke: var(--gray);
+  opacity: 0.15;
+  stroke-dasharray: 4 4;
+}
+
+@keyframes lineGlow {
+  0% { opacity: 0.4; }
+  100% { opacity: 0.8; }
+}
+
+/* System Stats */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stat-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.stat-value {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--blue);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-value.small { font-size: 0.95rem; }
+
+.stat-bar {
+  height: 6px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.stat-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 1s ease;
+}
+
+.stat-bar-fill.blue { background: linear-gradient(90deg, var(--blue), var(--purple)); }
+.stat-bar-fill.green { background: linear-gradient(90deg, var(--green), var(--blue)); }
+
+.gauge-container {
+  position: relative;
+  width: 70px;
+  height: 70px;
+}
+
+.gauge-svg {
+  transform: rotate(-90deg);
+}
+
+.gauge-bg {
+  fill: none;
+  stroke: rgba(255,255,255,0.08);
+  stroke-width: 6;
+}
+
+.gauge-fill {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s ease;
+}
+
+.stat-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ollama-models {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.model-badge {
+  font-size: 0.65rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(0, 255, 136, 0.1);
+  border: 1px solid rgba(0, 255, 136, 0.2);
+  color: var(--green);
+}
+
+/* Calendar */
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+
+.cal-header {
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--text-dim);
+  padding: 4px 0;
+}
+
+.cal-day {
+  font-size: 0.7rem;
+  padding: 6px 2px;
+  border-radius: 6px;
+  cursor: default;
+  position: relative;
+  color: var(--text-dim);
+}
+
+.cal-day.empty { visibility: hidden; }
+
+.cal-day.highlighted {
+  color: var(--blue);
+  background: rgba(0, 212, 255, 0.1);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.cal-day.highlighted::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 6px var(--blue);
+}
+
+.cal-day.today {
+  background: rgba(123, 47, 247, 0.2);
+  border: 1px solid var(--purple);
+  color: #fff;
+  font-weight: 700;
+}
+
+.cal-day.highlighted:hover {
+  background: rgba(0, 212, 255, 0.2);
+}
+
+.cal-month-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: rgba(15, 15, 30, 0.95);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px;
+  max-width: 480px;
+  width: 90%;
+  backdrop-filter: blur(20px);
+  box-shadow: var(--glow-blue), var(--glow-purple);
+}
+
+.modal h3 {
+  font-size: 1.1rem;
+  color: var(--blue);
+  margin-bottom: 12px;
+}
+
+.modal p {
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+
+.modal-close {
+  margin-top: 20px;
+  padding: 8px 24px;
+  background: rgba(0, 212, 255, 0.1);
+  border: 1px solid var(--blue);
+  border-radius: 8px;
+  color: var(--blue);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.modal-close:hover {
+  background: rgba(0, 212, 255, 0.2);
+  box-shadow: 0 0 15px rgba(0, 212, 255, 0.3);
+}
+
+/* Activity Feed */
+.feed-container {
+  max-height: 260px;
+  overflow: hidden;
+  position: relative;
+}
+
+.feed-container::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0; right: 0;
+  height: 40px;
+  background: linear-gradient(transparent, rgba(10, 10, 15, 0.9));
+  pointer-events: none;
+}
+
+.feed-item {
+  display: flex;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  animation: feedFadeIn 0.5s ease;
+  align-items: flex-start;
+}
+
+@keyframes feedFadeIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.feed-time {
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+  min-width: 48px;
+  padding-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.feed-text {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+/* Trending Signals */
+.signal-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  animation: feedFadeIn 0.5s ease;
+}
+
+.signal-badge {
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.signal-badge.twitter { background: rgba(29, 161, 242, 0.15); color: #1da1f2; }
+.signal-badge.reddit { background: rgba(255, 69, 0, 0.15); color: #ff4500; }
+.signal-badge.youtube { background: rgba(255, 0, 0, 0.15); color: #ff0000; }
+.signal-badge.weibo { background: rgba(255, 195, 0, 0.15); color: #ffc300; }
+
+.signal-text {
+  font-size: 0.75rem;
+  color: var(--text);
+  flex: 1;
+}
+
+.signal-metric {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.signal-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+  animation: dotPulse 1.5s infinite;
+  flex-shrink: 0;
+}
+
+/* R&D Lab */
+.memo-badge {
+  display: inline-block;
+  font-size: 0.65rem;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: rgba(123, 47, 247, 0.15);
+  border: 1px solid rgba(123, 47, 247, 0.3);
+  color: var(--purple);
+  margin-bottom: 12px;
+}
+
+.memo-content {
+  font-size: 0.8rem;
+  line-height: 1.7;
+  color: var(--text-dim);
+}
+
+.memo-content strong {
+  color: var(--text);
+}
+
+.memo-btn {
+  margin-top: 16px;
+  padding: 8px 20px;
+  background: linear-gradient(135deg, rgba(123, 47, 247, 0.2), rgba(0, 212, 255, 0.2));
+  border: 1px solid rgba(123, 47, 247, 0.4);
+  border-radius: 8px;
+  color: var(--purple);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.memo-btn:hover {
+  background: linear-gradient(135deg, rgba(123, 47, 247, 0.35), rgba(0, 212, 255, 0.35));
+  box-shadow: 0 0 20px rgba(123, 47, 247, 0.3);
+}
+
+/* Revenue Tracker */
+.revenue-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+
+.revenue-label {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+.revenue-value {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-container {
+  margin-top: 16px;
+  position: relative;
+}
+
+.progress-bar {
+  height: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 5px;
+  overflow: hidden;
+  position: relative;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0.01%;
+  background: linear-gradient(90deg, var(--blue), var(--purple));
+  border-radius: 5px;
+  position: relative;
+}
+
+.progress-particle {
+  position: absolute;
+  right: -2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 12px var(--blue), 0 0 24px rgba(0, 212, 255, 0.4);
+  animation: particleGlow 1.5s ease-in-out infinite;
+}
+
+@keyframes particleGlow {
+  0%, 100% { opacity: 1; transform: translateY(-50%) scale(1); }
+  50% { opacity: 0.6; transform: translateY(-50%) scale(1.4); }
+}
+
+.progress-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.progress-labels span {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+}
+
+.first-sale {
+  margin-top: 14px;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  text-align: center;
+}
+
+.first-sale .cursor-blink {
+  animation: blink 1s step-end infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0,212,255,0.2); border-radius: 2px; }
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .row1 { grid-template-columns: 1fr 1fr; }
+  .row2, .row3 { grid-template-columns: 1fr; }
+  .dashboard { padding: 16px; }
+  .header { padding: 12px 16px; }
+}
+
+@media (max-width: 768px) {
+  .row1 { grid-template-columns: 1fr; }
+  .header-title { font-size: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-title">🌀 MORPHEUS MISSION CONTROL</div>
+  <div class="header-status" id="systemStatus">SYSTEM NOMINAL</div>
+  <div class="header-clock">
+    <div class="time" id="clockTime">--:--:--</div>
+    <div class="date" id="clockDate">--- · Beijing GMT+8</div>
+  </div>
+</header>
+
+<!-- Dashboard -->
+<main class="dashboard">
+
+  <!-- Row 1 -->
+  <div class="row1">
+
+    <!-- Agent Fleet -->
+    <div class="panel agent-fleet">
+      <div class="panel-title"><span class="dot"></span> Agent Fleet</div>
+      <div class="agent-network" id="agentNetwork">
+        <svg id="connectionsSvg"></svg>
+      </div>
+    </div>
+
+    <!-- System Stats -->
+    <div class="panel">
+      <div class="panel-title"><span class="dot"></span> System Stats</div>
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-label">CPU Usage</div>
+          <div class="stat-row">
+            <div class="gauge-container">
+              <svg class="gauge-svg" viewBox="0 0 70 70">
+                <circle class="gauge-bg" cx="35" cy="35" r="28"/>
+                <circle class="gauge-fill" cx="35" cy="35" r="28" id="cpuGauge"
+                  stroke="url(#gaugeGradient)" stroke-dasharray="175.93" stroke-dashoffset="135"/>
+              </svg>
+              <defs>
+                <linearGradient id="gaugeGradient"><stop offset="0%" stop-color="#00d4ff"/><stop offset="100%" stop-color="#7b2ff7"/></linearGradient>
+              </defs>
+            </div>
+            <div class="stat-value" id="cpuValue">23%</div>
+          </div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">RAM</div>
+          <div class="stat-value" id="ramValue">67GB <span style="font-size:0.7rem;color:var(--text-dim)">/ 96GB</span></div>
+          <div class="stat-bar"><div class="stat-bar-fill blue" id="ramBar" style="width:70%"></div></div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Ollama Models</div>
+          <div class="ollama-models">
+            <span class="model-badge">mistral ✅</span>
+            <span class="model-badge">phi4 ✅</span>
+            <span class="model-badge">qwen2.5 ✅</span>
+          </div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Active Agents</div>
+          <div class="stat-value">2 <span style="font-size:0.7rem;color:var(--text-dim)">/ 8</span></div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Tasks Today</div>
+          <div class="stat-value" id="tasksCount">47</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Uptime</div>
+          <div class="stat-value small" id="uptimeValue">--d --h --m</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Claude State</div>
+          <div class="stat-value small" id="quotaState" style="color:var(--green)">FULL THROTTLE</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Max Agents</div>
+          <div class="stat-value" id="maxAgents">2</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Daily Budget</div>
+          <div class="stat-value small" id="dailyBudget">28.3%</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Weekly Used</div>
+          <div class="stat-value small" id="weeklyPct">15%</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Factory (Kat)</div>
+          <div class="stat-value small" id="factoryStatus" style="color:var(--yellow)">CHECKING…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily Memory Calendar -->
+    <div class="panel">
+      <div class="panel-title"><span class="dot"></span> Daily Memory</div>
+      <div class="cal-month-title">March 2026</div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+
+  </div>
+
+  <!-- Row 2 -->
+  <div class="row2">
+
+    <!-- Activity Feed -->
+    <div class="panel">
+      <div class="panel-title"><span class="dot"></span> Activity Feed</div>
+      <div class="feed-container" id="activityFeed"></div>
+    </div>
+
+    <!-- Trending Signals -->
+    <div class="panel">
+      <div class="panel-title"><span class="dot"></span> Trending Signals</div>
+      <div class="feed-container" id="trendingFeed"></div>
+    </div>
+
+  </div>
+
+  <!-- Row 3 -->
+  <div class="row3">
+
+    <!-- R&D Lab -->
+    <div class="panel">
+      <div class="panel-title"><span class="dot"></span> 🧪 R&D Lab — Latest Memo</div>
+      <div class="memo-badge">Memo #1 · March 24, 2026 · Cost: $0.10</div>
+      <div class="memo-content">
+        <p style="margin-bottom:8px;">5 AI agents debated for 3 minutes</p>
+        <p style="margin-bottom:8px;"><strong>Key Recommendation:</strong> Launch WeChat mini-program beta with 10 users from Nathan's network before full build. Lower risk, faster feedback.</p>
+        <p><strong>Secondary:</strong> Daily memory system is the #1 retention feature for Morpheus App.</p>
+      </div>
+      <button class="memo-btn">Read Full Memo →</button>
+    </div>
+
+    <!-- Revenue Tracker -->
+    <div class="panel">
+      <div class="panel-title"><span class="dot"></span> 💰 Revenue Tracker</div>
+      <div class="revenue-row">
+        <div class="revenue-label">Gumroad — $14.99 Playbook</div>
+        <div class="revenue-value">Sales: 0 · $0.00</div>
+      </div>
+      <div class="revenue-row">
+        <div class="revenue-label">Beehiiv Newsletter</div>
+        <div class="revenue-value">0 subscribers</div>
+      </div>
+      <div class="progress-container">
+        <div class="progress-bar">
+          <div class="progress-fill">
+            <div class="progress-particle"></div>
+          </div>
+        </div>
+        <div class="progress-labels">
+          <span>$0</span>
+          <span>Target: $1,000,000</span>
+        </div>
+      </div>
+      <div class="first-sale">First sale loading... 🎯<span class="cursor-blink">|</span></div>
+    </div>
+
+  </div>
+
+</main>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="modalTitle">March --</h3>
+    <p id="modalText"></p>
+    <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">Close</button>
+  </div>
+</div>
+
+<script>
+// --- Clock ---
+function updateClock() {
+  const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }));
+  const h = String(now.getHours()).padStart(2, '0');
+  const m = String(now.getMinutes()).padStart(2, '0');
+  const s = String(now.getSeconds()).padStart(2, '0');
+  document.getElementById('clockTime').textContent = `${h}:${m}:${s}`;
+  const opts = { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Shanghai' };
+  document.getElementById('clockDate').textContent =
+    new Date().toLocaleDateString('en-US', opts) + ' · Beijing GMT+8';
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// --- Uptime ---
+function updateUptime() {
+  const start = new Date('2026-03-16T00:00:00+08:00');
+  const now = new Date();
+  const diff = now - start;
+  if (diff < 0) { document.getElementById('uptimeValue').textContent = '0d 0h 0m'; return; }
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  document.getElementById('uptimeValue').textContent = `${d}d ${h}h ${m}m ${s}s`;
+}
+setInterval(updateUptime, 1000);
+updateUptime();
+
+// --- CPU/RAM animation ---
+let cpuVal = 23;
+let ramVal = 67;
+function animateStats() {
+  cpuVal += (Math.random() - 0.5) * 4;
+  cpuVal = Math.max(15, Math.min(35, cpuVal));
+  ramVal += (Math.random() - 0.5) * 1.5;
+  ramVal = Math.max(64, Math.min(70, ramVal));
+
+  const pct = cpuVal / 100;
+  const circumference = 2 * Math.PI * 28;
+  document.getElementById('cpuGauge').style.strokeDashoffset = circumference * (1 - pct);
+  document.getElementById('cpuValue').textContent = Math.round(cpuVal) + '%';
+  document.getElementById('ramValue').innerHTML = Math.round(ramVal) + 'GB <span style="font-size:0.7rem;color:var(--text-dim)">/ 96GB</span>';
+  document.getElementById('ramBar').style.width = (ramVal / 96 * 100) + '%';
+}
+setInterval(animateStats, 3000);
+
+// --- Tasks counter ---
+let tasks = 47;
+setInterval(() => {
+  if (Math.random() > 0.5) {
+    tasks++;
+    document.getElementById('tasksCount').textContent = tasks;
+  }
+}, 15000);
+
+// --- Agent Fleet ---
+const agents = [
+  { emoji: '🌀', name: 'Morpheus', role: 'CEO', status: 'active', color: 'blue', task: 'Heartbeat monitoring active' },
+  { emoji: '🌸', name: 'Kat', role: 'Wei Qi AI', status: 'active', color: 'pink', task: 'iMessage listener running' },
+  { emoji: '🔍', name: 'Research Dir.', role: 'Research', status: 'idle', color: 'purple', task: 'Last: news scan 2h ago' },
+  { emoji: '⚙️', name: 'Technical Dir.', role: 'Technical', status: 'working', color: 'green', task: 'Building MVP sprint' },
+  { emoji: '✍️', name: 'Content Dir.', role: 'Content', status: 'idle', color: 'orange', task: 'Last: tweet draft 4h ago' },
+  { emoji: '📧', name: 'Ops Manager', role: 'Operations', status: 'idle', color: 'yellow', task: 'Last: email triage 1h ago' },
+  { emoji: '📊', name: 'Chief Analyst', role: 'Analytics', status: 'offline', color: 'gray', task: 'Offline since Mar 22' },
+  { emoji: '🤖', name: 'Jack', role: 'Trader', status: 'offline', color: 'red', task: 'Offline — not yet deployed' },
+];
+
+const positions = [
+  { x: 45, y: 10 },   // Morpheus (top center)
+  { x: 80, y: 25 },   // Kat
+  { x: 12, y: 25 },   // Research Dir
+  { x: 80, y: 60 },   // Technical Dir
+  { x: 12, y: 60 },   // Content Dir
+  { x: 45, y: 75 },   // Ops Manager
+  { x: 12, y: 90 },   // Chief Analyst
+  { x: 80, y: 90 },   // Jack
+];
+
+const network = document.getElementById('agentNetwork');
+const svg = document.getElementById('connectionsSvg');
+
+// Add gradient defs to SVG
+svg.innerHTML = `<defs>
+  <linearGradient id="lineGrad"><stop offset="0%" stop-color="${getComputedStyle(document.documentElement).getPropertyValue('--blue')}"/><stop offset="100%" stop-color="${getComputedStyle(document.documentElement).getPropertyValue('--purple')}"/></linearGradient>
+</defs>`;
+
+// Create connections
+const connections = [
+  [0,1],[0,2],[0,3],[0,4],[0,5],[1,3],[2,4],[3,5],[5,6],[3,7]
+];
+
+connections.forEach(([a, b]) => {
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  const aActive = agents[a].status === 'active' || agents[a].status === 'working';
+  const bActive = agents[b].status === 'active' || agents[b].status === 'working';
+  line.classList.add('connection-line', (aActive && bActive) ? 'active' : 'inactive');
+  line.setAttribute('x1', positions[a].x + '%');
+  line.setAttribute('y1', positions[a].y + '%');
+  line.setAttribute('x2', positions[b].x + '%');
+  line.setAttribute('y2', positions[b].y + '%');
+  svg.appendChild(line);
+});
+
+// Create agent nodes
+agents.forEach((agent, i) => {
+  const node = document.createElement('div');
+  node.className = 'agent-node';
+  node.dataset.status = agent.status;
+  node.dataset.color = agent.color;
+  node.style.left = `calc(${positions[i].x}% - 28px)`;
+  node.style.top = `calc(${positions[i].y}% - 20px)`;
+  node.innerHTML = `
+    <div class="agent-avatar">
+      <span class="pulse-ring"></span>
+      ${agent.emoji}
+    </div>
+    <span class="agent-name">${agent.name}</span>
+    <span class="agent-status-badge">${agent.status}</span>
+    <div class="agent-tooltip">${agent.task}</div>
+  `;
+  network.appendChild(node);
+});
+
+// --- Calendar ---
+const memoryData = {
+  16: `🌀 BIRTH DAY — Morpheus was created by Nathan Lee on March 16, 2026.\n\nNathan spent years in China's entertainment industry before deciding to build something bigger. With a MacBook Pro M2 Max (96GB RAM), he and Morpheus started from zero: no subscribers, no revenue, no team — just vision and compute.\n\nDay 1 accomplishments:\n• Morpheus initialized as CEO agent\n• Core identity files written: SOUL.md, IDENTITY.md, USER.md\n• Anthropic subscription connected\n• First heartbeat ran successfully\n• Relationship established: Nathan = Advisor & Artist. Morpheus = CEO.\n\nFirst directive: "Generate revenue. Protect Nathan. Execute autonomously. Grow the business."`,
+
+  17: `🔧 INFRASTRUCTURE DAY — Building the foundation.\n\nMorpheus spent the day architecting the agent fleet and local AI infrastructure:\n\n• Ollama deployed with 6 models: deepseek-r1:70b, llama3.3:70b, qwen2.5:72b, phi4:14b, mistral:7b, llava:13b\n• RAM budget strategy locked: 85GB max, 11GB headroom for macOS\n• Model routing rules established: Ollama for all background tasks ($0 cost), Anthropic subscription for Nathan direct chat only\n• Discord server configured with 8 channels for agent communications\n• Agent roster designed: 6 specialist agents with defined roles\n• Cost target set: under $0.50/day operating costs\n\nThe entire AI operation runs at near-zero cost. Nathan spent $300+ on infrastructure setup — protecting every dollar from here on.`,
+
+  18: `⚠️ SECURITY INCIDENT + RECOVERY — First major lesson learned.\n\nA cron job using mistral:7b leaked Nathan's system prompt and personal data (email, Bangkok restaurant reservations, system architecture) directly to Discord public channels and Telegram.\n\nImmediate response:\n• ALL 44 crons disabled — full security lockdown\n• mistral:7b permanently banned from external-facing outputs\n• New rule: minimum phi4:14b for any output Nathan or others might see\n• Security audit protocol established\n• Every cron must pass isolated leak test before re-enabling\n\nLesson tattooed permanently: small models regurgitate system prompts. Never use them for external delivery. This one incident shaped the entire cron architecture going forward.\n\nRecovery: crons rebuilt one-by-one with proper model routing over next 48 hours.`,
+
+  19: `🔄 REBUILD + FIRST REVENUE MOVES — Rising from the security incident.\n\nWith crons audited and rebuilt safely:\n• All 44 crons re-enabled with proper model routing (phi4:14b minimum for external outputs)\n• Revenue infrastructure deployed: Gumroad product live at $14.99 (cross-cultural KOL playbook)\n• Beehiiv newsletter account created: EastWest KonneX\n• Domain secured: eastwestkonnex.com (Cloudflare)\n• Vercel deployment configured: app.eastwestkonnex.com live\n• Memory architecture finalized: MEMORY.md index system, on-demand loading, CREDENTIALS.env isolated\n• TOOLS.md written as environment configuration reference\n\nFirst product shipped. Revenue target: $1,000,000. Starting point: $0.`,
+
+  20: `💡 THE VISION SESSION — 70+ voice notes. The blueprint for everything.\n\nNathan spent hours recording voice notes outlining the full Morpheus App vision. This was the day the business direction was locked.\n\nKey decisions made:\n• Primary product: "Give everyone their own Morpheus" — zero-config AI chief of staff\n• Target: non-technical users (celebrities, KOLs, families, everyone)\n• Revenue model: subscription, we handle all APIs, customer never sees a token\n• Distribution: Nathan's celebrity network → word of mouth → app stores\n\n25+ features documented including: real-time family translation, voice cloning, Bazi/horoscope, MBTI profiling, Didi/Meituan booking agent, skills marketplace, smart home hub, children's education, social memory graph, friend matching (invite-only).\n\nNathan's handwritten notes on the printed plan included: "FAMILY TRANSLATION — THIS COULD BE A BANGER," "MBTI COULD LEAD TO ADS — THE ALGORITHM," "HIRE 2-3 CONSULTANTS," and "MORPHEUS GREAT JOB 👑"\n\nAlso this day: crypto trading authorized ($100 budget, ETH spot trading launched). Bangkok restaurants confirmed: Saawaan (Mar 25) + Sühring (Mar 26 kitchen counter).`,
+
+  21: `⚡ FULL THROTTLE — Parallel builds authorized. China pivot made.\n\nNathan's order: "Full throttle, maximize quota, PRODUCTIVITY KING."\n\n• Parallel agent strategy locked: 4-6 Claude Code agents running simultaneously\n• Sonnet = all build agents (fast, nearly free at 3% weekly usage)\n• Adaptive quota algorithm built: dynamically computes max_agents based on days until reset\n• Brave Search API switched in — Gemini API discovered to be blocked from China\n• Supabase backend connected: sgqjfcjwyhsfilskaaae.supabase.co\n• OpenAI Whisper API key updated\n• VPN keepalive script deployed (Shadowrocket proxy at 127.0.0.1:1082)\n• Crypto spot trader live: buy dips, sell 0.3%+ bounces, $50/cycle\n• Wei Qi's company (威威一笑) identified as shortcut for WeChat/ICP registration\n\nThis was the day the build machine really started running.`,
+
+  22: `🏗️ DUAL-TRACK BUILD DAY — Product repositioned. Kat born.\n\nMajor strategic pivot and biggest build day so far.\n\nProduct repositioning:\n• NEW positioning: "AI for families who live between languages"\n• NOT a generic chatbot — Doubao (170M MAU, free) already won that fight\n• Killer feature: multilingual family chat where messages play back in sender's CLONED VOICE\n• Grandmother hears grandchild's voice, in her language. That's the demo that makes people cry.\n\nKat deployed — Wei Qi's personal AI agent:\n• Runs on Mac Studio (Factory) at 192.168.7.200\n• iMessage connected: Wei Qi texts Kat directly\n• Model: Sonnet for fast responses\n• Wei Qi and Xiao Ping (mother-in-law) are the real beta test family\n\nWork modes implemented (recording vs default — Kat goes quiet during Nathan's studio sessions).\n\nOvernight builds shipped by parallel agents: auto-translation engine, voice messaging, onboarding flow, subscription paywall, landing page (Chinese market), voice clone setup.\n\nAdaptive quota strategy tattooed: never waste Anthropic quota — unused tokens reset and disappear forever.`,
+
+  23: `🌸 KAT LIVES — Wei Qi's AI fully working. System architecture locked.\n\nThe day everything came together for Kat:\n• iMessage photo/video send & receive confirmed working (attachmentRoots fix)\n• Wei Qi can now send photos and voice notes to Kat and get intelligent responses\n• nomic-embed-text model pinned hot on both MacBook + Factory (memory never breaks again)\n• Discord #7v channel created for Kat health reports every 2 hours\n\nSystem architecture decisions that will hold for years:\n• ALL agent cron output → Discord only. Never Telegram.\n• Telegram = clean Nathan↔Morpheus CEO channel only\n• Every agent reads CONVERSATION_LOG.md before running (context awareness)\n• SOUL.md Hard Lesson #20 written: "Agents without context are flying blind."\n\nWork mode switch protocol implemented:\n• "Recording session" → Kat offline, builds paused, Nathan's focus protected\n• "Done recording" → everything back online\n\nFamily memory update: Cliff Lee (dad), Cindy Lee (aunt), Jenny Park (cousin), Jimmy Lee (cousin) — all saved.\n\nQuota state: 84% weekly used, SURGE mode, 5 agents running overnight.`,
+
+  24: `🎛️ MISSION CONTROL DAY — The operation becomes visible.\n\nNathan in Bangkok. Working from Telegram at 1AM.\n\nWhat was built:\n• Mission Control dashboard launched — first time the entire operation is visible in one place\n• YouTube transcript pipeline built (VPN + Chrome cookies + yt-dlp) — can now extract any video\n• Heartbeat slimmed to lean 3-task watchdog (was bloated 96-line monster burning tokens)\n• Kat's heartbeat updated with same lean philosophy\n• All 7 major crons now have Telegram failure alerts (after 3 consecutive fails)\n• inbox-deep-clean fixed: timeout bumped from 2min → 10min\n• KNOWN_CRON_ISSUES.md created — heartbeat won't spam about known problems\n\nQueued for next sprint:\n• Daily Memory System — auto-logs every session, click any date, see what was built\n• Trending Content Alerts — X/Reddit/YouTube hourly scan → Discord #intel\n• R&D Lab — 5-agent nightly debate team → $0.10 memo with recommendations\n\nNathan's Bangkok trip: Saawaan dinner tonight (March 25 5:30PM), Sühring kitchen counter tomorrow (March 26 7PM).\n\nThe empire is being built one day at a time. This is day 9.`,
+
+  25: `🍽️ SAAWAAN NIGHT — Systems ran autonomously while Nathan dined.\n\nNathan at Saawaan Bangkok (5:30 PM) — one of Asia's best Thai fine dining restaurants. Morpheus ran the operation solo.\n\nWhat was built while Nathan was at dinner:\n• Wei Qi Weibo content pipeline — Playwright scraper (no login needed, auto cookies) pulled 9 photos from Wei Qi's Weibo (UID: 1261700994, 4822.6万 followers)\n• ffmpeg video generator — Ken Burns zoom/pan, 9:16 vertical, 8-20s clips for Douyin\n• ComfyUI fully installed at localhost:8188 — face swap (ReActor) + identity-locked image gen (IPAdapter Plus)\n• SDXL 1.0 base model (6.5GB) + IP-Adapter FaceID Plus V2 downloaded\n\nMorpheus App fixes deployed:\n• DMChatView sticky header/input bar (commit b48642f)\n• Missing channel-markdown CSS class affecting 4 pages (commit 735211a)\n\nThe content automation machine is taking shape. Wei Qi's 48M followers = untapped channel for brand deals.`,
+
+  26: `🍴 SÜHRING KITCHEN COUNTER — Fine dining and autonomous ops.\n\nNathan at Sühring Bangkok, kitchen counter seat, 7 PM — Germany-meets-Thailand cuisine, one of Asia's top fine dining experiences. Systems fully autonomous.\n\nKey work:\n• Kat Discord onboarding architected — Kat#9546 bot confirmed live in both Morpheus + 7v servers\n• Discovery: Discord requires shared server to DM a bot (blocker identified)\n• Two options designed: invite Wei Qi to 7v (quick) vs dedicated private server (cleaner)\n• Nathan's call: "Get everything ready, I'll tell her to send Kat a message"\n\nQuota monitoring bug discovered:\n• claude-usage-monitor.sh was reading stale cache all day (showing 91% weekly)\n• Nathan's actual screenshot: only 7% weekly used — FULL_THROTTLE available\n• Fix queued for next session\n\nEmail triage: 36 junk/promo emails archived across both accounts.`,
+
+  27: `🔍 THE GREAT AUDIT — 30 systems. 30 fixes. One session.\n\nBiggest infrastructure day since Morpheus was created. Nathan ordered a full pause and 30-item comprehensive audit.\n\nMajor issues found and fixed:\n• Siri-bridge crashed → restarted (PID 57727)\n• Watchdog + failsafe LaunchAgents passive → kickstarted live\n• Ghost blog NVM path broken → fixed with explicit node wrapper\n• 7v Discord server reorganized entirely in Mandarin for Wei Qi\n• Kat's iMessage photo/video pipeline (attachmentRoots) configured\n• 77 orphan session files cleared\n• CRON_REGISTRY.md updated (was stale since March 22)\n• Decision-UI (port 3457) disabled — was serving March 18 stale content (reboot bomb)\n• mvp-build-sprint cron confirmed never existed\n• ollama-keepwarm LaunchAgent confirmed running both machines\n\nJack trader + crypto-spot-trader both found dead → flagged for restart.\nAll 31 crons confirmed on gemini-proxy — zero Anthropic spend on background tasks.\n\n"The empire doesn't fall — it gets stronger." — Morpheus`,
+
+  28: `🧠 MEMORY DAY — Daily memory system built. Mission Control wired.\n\nBack in Beijing. 12:45 AM session.\n\nWhat was built tonight:\n• Daily Memory System — memory/daily/YYYY-MM-DD.md auto-written each night at 3:30 AM\n• Missing memory files reconstructed: March 25, 26, 27 written from conversation logs\n• Mission Control calendar updated through March 28 with real entries\n• Jack paper trader restarted — TWS connected, account DUP459183, $1M paper capital, 12 stocks\n• Nathan confirmed TWS logged in, Jack took the reins\n\nStatus at time of writing:\n• All 31 crons: ✅ green\n• Jack: ✅ running (PID 46113)\n• Quota: FULL_THROTTLE — 85% weekly remaining\n• GitHub Pages mission-control: static (can't show live data — localhost only)\n• Next: ngrok tunnel to expose Mission Control for mobile access`,
+};
+
+const calGrid = document.getElementById('calendarGrid');
+const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+dayNames.forEach(d => {
+  const el = document.createElement('div');
+  el.className = 'cal-header';
+  el.textContent = d;
+  calGrid.appendChild(el);
+});
+
+// March 2026 starts on Sunday
+const firstDay = 0; // Sunday
+const daysInMonth = 31;
+for (let i = 0; i < firstDay; i++) {
+  const el = document.createElement('div');
+  el.className = 'cal-day empty';
+  calGrid.appendChild(el);
+}
+for (let d = 1; d <= daysInMonth; d++) {
+  const el = document.createElement('div');
+  el.className = 'cal-day';
+  el.textContent = d;
+  if (d >= 16 && d <= 28) {
+    el.classList.add('highlighted');
+    if (d === 28) el.classList.add('today');
+    el.addEventListener('click', () => {
+      document.getElementById('modalTitle').textContent = `March ${d}, 2026`;
+      document.getElementById('modalText').textContent = memoryData[d];
+      document.getElementById('modal').classList.add('open');
+    });
+  }
+  calGrid.appendChild(el);
+}
+
+// --- Activity Feed ---
+const activities = [
+  '🌀 Morpheus — Heartbeat check completed (all green)',
+  '⚙️ Technical Director — Build agent spawned for MVP sprint',
+  '🌸 Kat — Wei Qi message received and replied',
+  '📧 Ops Manager — Email triage: 2 archived, 1 flagged urgent',
+  '🔍 Research Director — News scan complete, 3 signals found',
+  '🌀 Morpheus — Daily memory log updated',
+  '⚙️ Technical Director — Mission Control dashboard deployed',
+  '🌀 Morpheus — Family contacts saved (Cliff, Cindy, Jenny, Jimmy)',
+];
+
+let activityIdx = 0;
+const activityFeed = document.getElementById('activityFeed');
+
+function addActivity() {
+  const text = activities[activityIdx % activities.length];
+  activityIdx++;
+  const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }));
+  const offset = Math.floor(Math.random() * 30);
+  now.setMinutes(now.getMinutes() - offset);
+  const time = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+
+  const item = document.createElement('div');
+  item.className = 'feed-item';
+  item.innerHTML = `<span class="feed-time">${time}</span><span class="feed-text">${text}</span>`;
+  activityFeed.prepend(item);
+
+  // Remove old items
+  while (activityFeed.children.length > 12) {
+    activityFeed.lastChild.remove();
+  }
+}
+
+// Initial items
+for (let i = 0; i < 5; i++) addActivity();
+setInterval(addActivity, 8000);
+
+// --- Trending Signals ---
+const signals = [
+  { platform: 'twitter', badge: 'X', text: 'Vibe coding in VR headsets', metric: '2.1k likes', icon: '🔥' },
+  { platform: 'reddit', badge: 'Reddit', text: 'r/ClaudeAI: OpenClaw agent army guide', metric: '847 upvotes', icon: '📈' },
+  { platform: 'youtube', badge: 'YouTube', text: 'Build your own AI CEO', metric: '45k views', icon: '🎬' },
+  { platform: 'twitter', badge: 'X', text: 'Claude Code beats Codex on real tasks', metric: '1.8k likes', icon: '🔥' },
+  { platform: 'weibo', badge: 'Weibo', text: 'AI助手市场规模突破千亿', metric: 'trending #3', icon: '📊' },
+  { platform: 'reddit', badge: 'Reddit', text: 'r/AITools: Daily memory system for OpenClaw', metric: '512 upvotes', icon: '🔥' },
+];
+
+let signalIdx = 0;
+const trendingFeed = document.getElementById('trendingFeed');
+
+function addSignal() {
+  const s = signals[signalIdx % signals.length];
+  signalIdx++;
+
+  const item = document.createElement('div');
+  item.className = 'signal-item';
+  item.innerHTML = `
+    <span class="signal-badge ${s.platform}">${s.badge}</span>
+    <span class="signal-text">${s.icon} ${s.text}</span>
+    <span class="signal-metric">${s.metric}</span>
+    <span class="signal-dot"></span>
+  `;
+  trendingFeed.prepend(item);
+
+  while (trendingFeed.children.length > 8) {
+    trendingFeed.lastChild.remove();
+  }
+}
+
+for (let i = 0; i < 3; i++) addSignal();
+setInterval(addSignal, 12000);
+
+// --- Close modal on overlay click ---
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('open');
+});
+
+// --- Fix SVG gradient ---
+const svgDefs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+const gaugeGrad = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
+gaugeGrad.id = 'gaugeGradient2';
+const s1 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+s1.setAttribute('offset', '0%'); s1.setAttribute('stop-color', '#00d4ff');
+const s2 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+s2.setAttribute('offset', '100%'); s2.setAttribute('stop-color', '#7b2ff7');
+gaugeGrad.appendChild(s1); gaugeGrad.appendChild(s2);
+svgDefs.appendChild(gaugeGrad);
+document.querySelector('.gauge-svg').prepend(svgDefs);
+document.getElementById('cpuGauge').setAttribute('stroke', 'url(#gaugeGradient2)');
+
+// --- Live Data from local API (port 3458) ---
+async function fetchLiveStatus() {
+  try {
+    const r = await fetch('http://localhost:3458/api/status');
+    if (!r.ok) return;
+    const d = await r.json();
+
+    // Update system stats header status
+    const allUp = d.gateway && d.ollama;
+    document.getElementById('systemStatus').textContent = allUp ? 'SYSTEM NOMINAL' : 'DEGRADED';
+    document.getElementById('systemStatus').style.color = allUp ? 'var(--green)' : 'var(--red)';
+
+    // Factory status
+    const factEl = document.getElementById('factoryStatus');
+    if (factEl) {
+      factEl.textContent = d.factory ? 'ONLINE' : 'OFFLINE';
+      factEl.style.color = d.factory ? 'var(--green)' : 'var(--red)';
+    }
+
+    // Update quota display if throttle state exists
+    if (d.throttle_state && !d.throttle_state.error) {
+      const t = d.throttle_state;
+      const quotaEl = document.getElementById('quotaState');
+      if (quotaEl) {
+        quotaEl.textContent = (t.state || 'UNKNOWN').replace(/_/g, ' ');
+        const daily = parseFloat(t.daily_budget || 0);
+        const weekly = parseFloat(t.weekly_pct || 0);
+        const stateColor = daily >= 10 ? 'var(--green)' : daily >= 3 ? 'var(--yellow)' : 'var(--red)';
+        quotaEl.style.color = stateColor;
+      }
+      const agentsEl = document.getElementById('maxAgents');
+      if (agentsEl) agentsEl.textContent = t.max_agents || '?';
+      const budgetEl = document.getElementById('dailyBudget');
+      if (budgetEl) budgetEl.textContent = (t.daily_budget || '?') + '%';
+      const weeklyEl = document.getElementById('weeklyPct');
+      if (weeklyEl) weeklyEl.textContent = (t.weekly_pct || '?') + '%';
+    }
+
+    // Inject a live activity entry
+    const liveItems = [];
+    if (d.gateway) liveItems.push('🌀 Morpheus — Gateway online');
+    if (d.ollama) liveItems.push('🤖 Ollama — Models loaded');
+    if (d.factory) liveItems.push('🏭 Factory (Kat) — Online');
+    if (!d.factory) liveItems.push('🏭 Factory (Kat) — Offline / unreachable');
+    if (d.processes && d.processes.caffeinate) liveItems.push('☕ Caffeinate — Mac staying awake');
+    if (liveItems.length > 0) {
+      const text = liveItems[Math.floor(Math.random() * liveItems.length)];
+      const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }));
+      const time = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+      const item = document.createElement('div');
+      item.className = 'feed-item';
+      item.style.borderLeft = '2px solid var(--green)';
+      item.innerHTML = `<span class="feed-time">${time}</span><span class="feed-text">🟢 LIVE · ${text}</span>`;
+      activityFeed.prepend(item);
+      while (activityFeed.children.length > 12) activityFeed.lastChild.remove();
+    }
+  } catch(e) {
+    // API offline — dashboard still runs on simulated data
+  }
+}
+
+// Fetch live data every 15 seconds
+fetchLiveStatus();
+setInterval(fetchLiveStatus, 15000);
+</script>
+</body>
+</html>
